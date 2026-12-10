@@ -1,0 +1,24 @@
+# Virtual Environments
+.venv/
+.venv-run/
+venv/
+env/
+
+# Python Bytecode & Caches
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Runtime Logs
+*.log
+app.stdout.log
+app.stderr.log
+
+# MediaPipe Model (auto-downloaded by main.py on first run)
+hand_landmarker.task
+
+# OS / IDE Files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

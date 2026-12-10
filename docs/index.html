@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dual-Hand Gesture Controller — Live Interactive Demo</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">CV + MEDIAPIPE</div>
+      <div>
+        <h1>GESTURE CONTROLLER HUB</h1>
+        <p class="subtitle">Real-Time Dual-Hand Air Mouse &amp; Media Control — Browser Sandbox Demo</p>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <div class="status-pill" id="statusPill">
+        <span class="led" id="statusLed"></span>
+        <span id="statusText">OFFLINE</span>
+      </div>
+      <a class="repo-link" href="https://github.com/abhay-dev01/dual-hand-gesture-controller-" target="_blank" rel="noopener noreferrer" id="desktopLink" title="View Python Desktop Source on GitHub">
+        Desktop App: Python + OpenCV + PyAutoGUI
+      </a>
+    </div>
+  </header>
+
+  <div class="notice-banner">
+    <strong>Browser Demo Mode:</strong> Browsers sandbox OS input for security, so gestures here drive the
+    <strong>Virtual Media Deck</strong> and <strong>Air Mouse Playground</strong> on the right in real time.
+    Run <code>python gui.py</code> locally for full Windows/OS-wide cursor &amp; media control.
+  </div>
+
+  <main class="workspace">
+    <!-- LEFT: Camera / HUD Stage & Controls -->
+    <section class="panel stage-panel">
+      <div class="controls-bar">
+        <div class="btn-group">
+          <button id="webcamBtn" class="btn btn-primary">Start Webcam</button>
+          <button id="simBtn" class="btn btn-secondary">Run Simulator</button>
+          <button id="stopBtn" class="btn btn-danger" disabled>Stop</button>
+        </div>
+
+        <div class="tuning-group">
+          <label class="toggle-chip" title="Toggle if your camera feed swaps Left/Right hands">
+            <input type="checkbox" id="swapHandsToggle" />
+            <span>Swap Hands</span>
+          </label>
+
+          <div class="slider-wrap">
+            <label for="sensitivitySlider">Sensitivity</label>
+            <input id="sensitivitySlider" type="range" min="0.5" max="2.5" step="0.1" value="1.0" />
+            <span id="sensitivityVal" class="mono accent">1.0x</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="canvas-stage" id="canvasStage">
+        <video id="webcamVideo" playsinline muted class="hidden-video"></video>
+        <canvas id="hudCanvas" width="960" height="540"></canvas>
+        <div class="stage-placeholder" id="stagePlaceholder">
+          <div class="placeholder-inner">
+            <h2>Ready to Track Both Hands</h2>
+            <p>
+              Click <strong>Start Webcam</strong> to test with MediaPipe Tasks in your browser, or click
+              <strong>Run Simulator</strong> to watch an automated dual-hand walkthrough with zero camera setup.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="reference-grid">
+        <div class="ref-card left-ref">
+          <h3>Left Hand — System Media (Cyan)</h3>
+          <ul>
+            <li><span>Open Palm</span><span>Play / Pause</span></li>
+            <li><span>Fist</span><span>Mute / Unmute</span></li>
+            <li><span>Thumbs Up / Down</span><span>Volume + / -</span></li>
+            <li><span>Victory (2 Fingers)</span><span>Next Track</span></li>
+            <li><span>Pointing Up</span><span>Previous Track</span></li>
+            <li><span>Rock Sign</span><span>Stop Media</span></li>
+          </ul>
+        </div>
+        <div class="ref-card right-ref">
+          <h3>Right Hand — Air Mouse &amp; Scroll (Yellow)</h3>
+          <ul>
+            <li><span>Pointing Up</span><span>Move Virtual Cursor</span></li>
+            <li><span>Pinch (Thumb + Mid &le; 0.35s)</span><span>Left Click</span></li>
+            <li><span>Pinch Hold (&gt; 0.35s)</span><span>Click &amp; Drag</span></li>
+            <li><span>Victory (2 Fingers Up/Down)</span><span>Smooth Vertical Scroll</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: Interactive Targets -->
+    <aside class="panel targets-panel">
+      <!-- Virtual Media Deck -->
+      <div class="card media-card">
+        <div class="card-header">
+          <h2 class="cyan-title">Left Hand Target: Virtual Media Deck</h2>
+          <span id="mediaStateBadge" class="badge paused">PAUSED</span>
+        </div>
+
+        <div class="track-row">
+          <div class="eq-bars" id="eqBars">
+            <span></span><span></span><span></span><span></span><span></span>
+          </div>
+          <div class="track-meta">
+            <div id="trackTitle" class="track-title">Track 1 — Neon Horizon (Synth)</div>
+            <div id="trackArtist" class="track-sub">Web Audio Synthesizer • Ready</div>
+          </div>
+        </div>
+
+        <div class="volume-row">
+          <span>Volume</span>
+          <div class="vol-bar-bg">
+            <div id="volBarFill" class="vol-bar-fill" style="width: 60%;"></div>
+          </div>
+          <span id="volLabel" class="mono">60%</span>
+        </div>
+
+        <div class="media-mini-controls">
+          <button class="mini-btn" data-media-cmd="prev_track">Prev</button>
+          <button class="mini-btn" data-media-cmd="play_pause">Play/Pause</button>
+          <button class="mini-btn" data-media-cmd="stop_media">Stop</button>
+          <button class="mini-btn" data-media-cmd="next_track">Next</button>
+          <button class="mini-btn" data-media-cmd="toggle_mute" id="muteBtn">Mute</button>
+        </div>
+      </div>
+
+      <!-- Air Mouse Playground -->
+      <div class="card playground-card">
+        <div class="card-header">
+          <h2 class="yellow-title">Right Hand Target: Air Mouse Playground</h2>
+          <span id="cursorCoords" class="mono small">x: --, y: --</span>
+        </div>
+
+        <div class="playground-area" id="playgroundArea">
+          <div class="click-targets">
+            <button class="pg-target" id="targetBtnA">Click Target A (<span id="countA">0</span>)</button>
+            <button class="pg-target" id="targetBtnB">Click Target B (<span id="countB">0</span>)</button>
+          </div>
+
+          <div class="drag-zone">
+            <div class="draggable-chip" id="draggableChip">
+              Drag Me (Pinch &gt; 0.35s)
+            </div>
+            <div class="drop-slot" id="dropSlot">Drop Zone</div>
+          </div>
+
+          <div class="scroll-feed" id="scrollFeed">
+            <div class="feed-item">Scrollable Feed — Hold Victory gesture &amp; move up/down</div>
+            <div class="feed-item">01. Adaptive EMA filter: alpha 0.08 / 0.20 / 0.45</div>
+            <div class="feed-item">02. Tremor dead zone: 2.0 px jitter gate</div>
+            <div class="feed-item">03. Click freeze window: 120 ms stabilization lock</div>
+            <div class="feed-item">04. Pinch threshold: 3D distance &lt; 0.045</div>
+            <div class="feed-item">05. Gesture consensus: 3/5 frames (4/5 hysteresis)</div>
+            <div class="feed-item">06. Tracking zone: central 30% to 70% frame crop</div>
+            <div class="feed-item">07. Scroll EMA smoothing: alpha = 0.35</div>
+          </div>
+
+          <div class="virtual-cursor" id="virtualCursor" aria-hidden="true"></div>
+        </div>
+      </div>
+
+      <!-- Live Action Log -->
+      <div class="card log-card">
+        <div class="card-header">
+          <h2>Action Telemetry</h2>
+          <button id="clearLogBtn" class="mini-btn">Clear</button>
+        </div>
+        <ul id="actionLog" class="action-log">
+          <li class="muted">Waiting for gestures...</li>
+        </ul>
+      </div>
+    </aside>
+  </main>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
